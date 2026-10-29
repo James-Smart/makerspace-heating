@@ -54,12 +54,13 @@ def parse_events(
             continue
         summary = str(item.get("summary") or "").strip()
         description = str(item.get("description") or "")
+        location = str(item.get("location") or "")
         events.append(
             CalendarEvent(
                 summary=summary or "Untitled event",
                 start=start,
                 end=end,
-                tags=find_tags(f"{summary}\n{description}"),
+                tags=find_tags(f"{summary}\n{description}\n{location}"),
             )
         )
     return events

@@ -39,7 +39,7 @@ Design: `docs/superpowers/specs/2026-10-13-makerspace-heating-design.md`.
 
 ## Booking heat with the calendar
 
-Put the room's tag anywhere in an event's title or description: `#workshop`,
+Put the room's tag anywhere in an event's title, description or location: `#workshop`,
 `#main`. One event can carry several tags. All-day events are ignored. Typos show
 up in the **Upcoming heating** sensor's `unknown_tags` attribute.
 

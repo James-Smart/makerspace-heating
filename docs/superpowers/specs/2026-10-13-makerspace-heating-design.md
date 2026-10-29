@@ -177,7 +177,7 @@ A `binary_sensor` (boiler demand) gives a simple on/off for graphs.
 - An admin selects one calendar entity in the shared settings.
 - Each room has a unique tag, e.g. `workshop`. A tag is lowercase letters, digits and
   hyphens.
-- An event heats a room if its title or description contains `#<tag>`:
+- An event heats a room if its title, description or location contains `#<tag>`:
   - case-insensitive;
   - whole word only: the character after the tag must not be a letter, digit, hyphen or
     underscore. So `#workshop2` does not match `#workshop`.

@@ -58,6 +58,19 @@ class TestParseEvents:
             event("Pottery night", at(19), at(21, 30), "pottery")
         ]
 
+    def test_finds_tags_in_location(self) -> None:
+        raw = [
+            {
+                "start": "2026-10-13T19:00:00+01:00",
+                "end": "2026-10-13T21:30:00+01:00",
+                "summary": "Pottery night",
+                "location": "#pottery",
+            }
+        ]
+        assert parse_events(raw, LONDON) == [
+            event("Pottery night", at(19), at(21, 30), "pottery")
+        ]
+
     def test_skips_all_day_events(self) -> None:
         raw = [{"start": "2026-10-13", "end": "2026-10-14", "summary": "Closed #workshop"}]
         assert parse_events(raw, LONDON) == []
