@@ -71,6 +71,10 @@ class RoomSettings:
     frost_target: float = 7.0
     preheat: timedelta = timedelta(minutes=30)
     has_button: bool = False
+    # > 0 for a fan convector whose coil is always open to the flow: the switch
+    # drives the fan, the boiler fires without waiting for it, and the fan only
+    # starts once the boiler has run this long (so it never blows cold air).
+    fan_delay: timedelta = timedelta(0)
 
 
 @dataclass(frozen=True)

@@ -67,12 +67,14 @@ CONF_BOOST_TARGET: Final = "boost_target"
 CONF_EVENT_TARGET: Final = "event_target"
 CONF_FROST_TARGET: Final = "frost_target"
 CONF_PREHEAT: Final = "preheat_minutes"
+CONF_FAN_DELAY: Final = "fan_delay_minutes"
 
 ROOM_DEFAULTS: Final[dict[str, Any]] = {
     CONF_BOOST_TARGET: 19.0,
     CONF_EVENT_TARGET: 20.0,
     CONF_FROST_TARGET: 7.0,
     CONF_PREHEAT: 30,
+    CONF_FAN_DELAY: 0,
 }
 
 # Runtime timings (spec §5.3, §8.1)

@@ -16,6 +16,7 @@ from custom_components.makerspace_heating.const import (
     CONF_BUTTON,
     CONF_CALENDAR,
     CONF_EVENT_TARGET,
+    CONF_FAN_DELAY,
     CONF_FROST_TARGET,
     CONF_NAME,
     CONF_PREHEAT,
@@ -47,6 +48,7 @@ WORKSHOP: dict[str, Any] = {
     CONF_EVENT_TARGET: 20.0,
     CONF_FROST_TARGET: 7.0,
     CONF_PREHEAT: 30,
+    CONF_FAN_DELAY: 0,
 }
 
 

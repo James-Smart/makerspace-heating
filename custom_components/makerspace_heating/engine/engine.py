@@ -229,7 +229,10 @@ class Engine:
                 f"{format_duration(settings.calendar_fail_after)}"
             )
 
-        boiler = step_boiler(self.boiler, settings, calling, self.valve_on_since, now)
+        fan_rooms = frozenset(r for r, room in self.rooms.items() if room.fan_delay > timedelta(0))
+        boiler = step_boiler(
+            self.boiler, settings, calling, self.valve_on_since, now, no_wait=fan_rooms
+        )
         if boiler.turned_on:
             self.stats.boiler_starts += 1
             names = ", ".join(sorted(calling.values()))
@@ -244,6 +247,16 @@ class Engine:
             is_calling = room_id in calling
             held = room_id in boiler.held_rooms
             valve_on = state.wants or held
+            room = self.rooms[room_id]
+            if room.fan_delay > timedelta(0):
+                # Fan convector: run the fan only once the boiler has been heating
+                # the coil for the fan delay, or while held for the pump overrun.
+                hot = (
+                    boiler.on
+                    and self.boiler.last_on is not None
+                    and now - self.boiler.last_on >= room.fan_delay
+                )
+                valve_on = held or (state.wants and hot)
             if self.commanded.get(room_id) != valve_on:
                 self.mismatch_since.pop(room_id, None)
             self.commanded[room_id] = valve_on
