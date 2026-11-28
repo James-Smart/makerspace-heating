@@ -1,0 +1,119 @@
+{
+ "alias": "Add heating booking",
+ "icon": "mdi:calendar-plus",
+ "mode": "queued",
+ "description": "Adds an event to the Heating Schedule calendar with the right room tag, so the heating comes on for it.",
+ "fields": {
+  "room": {
+   "name": "Room",
+   "required": true,
+   "default": [
+    "eventspace"
+   ],
+   "selector": {
+    "select": {
+     "multiple": true,
+     "mode": "dropdown",
+     "options": [
+      {
+       "label": "Event Space",
+       "value": "eventspace"
+      },
+      {
+       "label": "Meeting Room",
+       "value": "meetingroom"
+      },
+      {
+       "label": "Pottery",
+       "value": "pottery"
+      },
+      {
+       "label": "Electronics",
+       "value": "electronics"
+      },
+      {
+       "label": "Digital Manufacturing",
+       "value": "digitalmanufacturing"
+      }
+     ]
+    }
+   }
+  },
+  "start": {
+   "name": "Start",
+   "required": true,
+   "selector": {
+    "datetime": {}
+   }
+  },
+  "length": {
+   "name": "Length",
+   "required": true,
+   "default": {
+    "hours": 2,
+    "minutes": 0,
+    "seconds": 0
+   },
+   "selector": {
+    "duration": {}
+   }
+  },
+  "title": {
+   "name": "What is it?",
+   "required": false,
+   "example": "Open Evening",
+   "selector": {
+    "text": {}
+   }
+  }
+ },
+ "sequence": [
+  {
+   "variables": {
+    "tags": "{{ [room] if room is string else room }}",
+    "start_dt": "{{ as_datetime(start) }}",
+    "end_dt": "{{ (as_datetime(start) + timedelta(days=length.days|default(0)|int, hours=length.hours|default(0)|int,\n    minutes=length.minutes|default(0)|int)).strftime('%Y-%m-%d %H:%M:%S') }}"
+   }
+  },
+  {
+   "if": "{{ tags | count == 0 }}",
+   "then": [
+    {
+     "stop": "Pick at least one room.",
+     "error": true
+    }
+   ]
+  },
+  {
+   "if": "{{ as_datetime(end_dt) <= now().replace(tzinfo=None) }}",
+   "then": [
+    {
+     "stop": "That booking would already be over - check the start time.",
+     "error": true
+    }
+   ]
+  },
+  {
+   "if": "{{ as_datetime(end_dt) <= as_datetime(start_dt) }}",
+   "then": [
+    {
+     "stop": "Length must be more than 0.",
+     "error": true
+    }
+   ]
+  },
+  {
+   "action": "calendar.create_event",
+   "target": {
+    "entity_id": "calendar.heating_schedule"
+   },
+   "data": {
+    "summary": "{{ title if title | default('') | trim else 'Booking' }}",
+    "start_date_time": "{{ as_datetime(start).strftime('%Y-%m-%d %H:%M:%S') }}",
+    "end_date_time": "{{ end_dt }}",
+    "location": "{{ tags | map('regex_replace', '^', '#') | join(' ') }}",
+    "description": "Added from the Heating dashboard (room picked from list)"
+   }
+  }
+ ]
+}
