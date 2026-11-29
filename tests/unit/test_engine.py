@@ -305,3 +305,61 @@ class TestFaults:
         assert FaultKey("w", FaultKind.BUTTON_UNAVAILABLE) in decision.faults
         assert decision.rooms["w"].calling
         assert decision.rooms["w"].status == "Boost until 10:30, heating"
+
+
+EVENT = RoomSettings(room_id="e", name="Event Space", tag="event", fan_delay=timedelta(minutes=6))
+
+
+def fan_engine() -> Engine:
+    return Engine(GlobalSettings(), [WORKSHOP, EVENT], at(8))
+
+
+def fan_snap(now, e_temp=15.0, e_fan=False, w_temp=18.0, w_valve=False) -> Snapshot:
+    return Snapshot(
+        now=now, rooms={"w": RoomInputs(w_temp, w_valve), "e": RoomInputs(e_temp, e_fan)}
+    )
+
+
+class TestFanConvector:
+    def test_boiler_first_then_fan_after_delay(self) -> None:
+        engine = fan_engine()
+        engine.press("e", at(10))
+        start = engine.step(fan_snap(at(10)))
+        assert start.boiler_on  # no valve wait for a fan room
+        assert not start.rooms["e"].valve_on  # fan still off: coil is cold
+        assert not engine.step(fan_snap(at(10, 5, 59))).rooms["e"].valve_on
+        assert engine.step(fan_snap(at(10, 6))).rooms["e"].valve_on
+
+    def test_fan_starts_at_once_when_boiler_already_hot(self) -> None:
+        engine = fan_engine()
+        engine.press("w", at(10))
+        engine.step(fan_snap(at(10), w_valve=True))
+        assert engine.step(fan_snap(at(10, 3), w_valve=True)).boiler_on
+        engine.press("e", at(10, 20))
+        assert engine.step(fan_snap(at(10, 20), w_valve=True)).rooms["e"].valve_on
+
+    def test_fan_runs_on_for_keep_open_then_stops(self) -> None:
+        engine = fan_engine()
+        engine.press("e", at(10))
+        engine.step(fan_snap(at(10)))
+        engine.step(fan_snap(at(10, 6), e_fan=True))
+        warm = engine.step(fan_snap(at(10, 10), e_temp=21.0, e_fan=True))
+        assert not warm.boiler_on
+        assert warm.rooms["e"].valve_on  # coil still hot: pump overrun
+        assert not engine.step(fan_snap(at(10, 13), e_temp=21.0, e_fan=True)).rooms["e"].valve_on
+
+    def test_fan_stays_off_while_boiler_rests(self) -> None:
+        engine = fan_engine()
+        engine.press("e", at(10))
+        engine.step(fan_snap(at(10)))
+        engine.step(fan_snap(at(10, 6), e_fan=True))
+        engine.step(fan_snap(at(10, 10), e_temp=21.0, e_fan=True))  # boiler off
+        cooling = engine.step(fan_snap(at(10, 13), e_temp=19.0))
+        assert not cooling.boiler_on  # resting (min rest 5 min)
+        assert not cooling.rooms["e"].valve_on
+
+    def test_zero_fan_delay_keeps_valve_behaviour(self) -> None:
+        engine = make_engine()
+        engine.press("w", at(10))
+        first = engine.step(snap(at(10)))
+        assert first.rooms["w"].valve_on and not first.boiler_on

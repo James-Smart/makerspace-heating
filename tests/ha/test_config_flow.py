@@ -18,6 +18,7 @@ from custom_components.makerspace_heating.const import (
     CONF_CONTROL_MODE,
     CONF_DEFAULT_BOOST,
     CONF_EVENT_TARGET,
+    CONF_FAN_DELAY,
     CONF_FROST_TARGET,
     CONF_MAX_BOOST,
     CONF_NAME,
@@ -43,6 +44,7 @@ NEW_ROOM = {
     CONF_EVENT_TARGET: 20.0,
     CONF_FROST_TARGET: 7.0,
     CONF_PREHEAT: 45,
+    CONF_FAN_DELAY: 0,
 }
 
 

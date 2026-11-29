@@ -39,6 +39,7 @@ from .const import (
     CONF_CONTROL_MODE,
     CONF_DEFAULT_BOOST,
     CONF_EVENT_TARGET,
+    CONF_FAN_DELAY,
     CONF_FAULT_DELAY,
     CONF_FROST_TARGET,
     CONF_KEEP_OPEN,
@@ -146,6 +147,7 @@ ROOM_SCHEMA = probatio.Schema(
         probatio.Required(CONF_EVENT_TARGET): _degrees(5, 30, 0.5),
         probatio.Required(CONF_FROST_TARGET): _degrees(5, 30, 0.5),
         probatio.Required(CONF_PREHEAT): _minutes(0, 240),
+        probatio.Required(CONF_FAN_DELAY): _minutes(0, 30),
     }
 )
 
@@ -248,7 +250,7 @@ class RoomSubentryFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                ROOM_SCHEMA, user_input or subentry.data
+                ROOM_SCHEMA, user_input or {**ROOM_DEFAULTS, **subentry.data}
             ),
             errors=errors,
         )

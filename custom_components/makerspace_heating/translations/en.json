@@ -83,12 +83,14 @@
             "boost_target": "Boost target",
             "event_target": "Event target",
             "frost_target": "Frost target",
-            "preheat_minutes": "Pre-heat lead time"
+            "preheat_minutes": "Pre-heat lead time",
+            "fan_delay_minutes": "Fan delay after boiler start"
           },
           "data_description": {
             "tag": "Lowercase letters, digits and hyphens. Calendar events containing #tag heat this room.",
             "button": "Optional. A Shelly input as an event entity (button mode) or a binary sensor (switch mode).",
-            "preheat_minutes": "How long before an event starts to begin heating."
+            "preheat_minutes": "How long before an event starts to begin heating.",
+            "fan_delay_minutes": "0 for a radiator valve. For a fan heater on an always-open coil: the boiler starts first and the fan waits this long, so it never blows cold air."
           }
         },
         "reconfigure": {
@@ -102,7 +104,8 @@
             "boost_target": "Boost target",
             "event_target": "Event target",
             "frost_target": "Frost target",
-            "preheat_minutes": "Pre-heat lead time"
+            "preheat_minutes": "Pre-heat lead time",
+            "fan_delay_minutes": "Fan delay after boiler start"
           }
         }
       },

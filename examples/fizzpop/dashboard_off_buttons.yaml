@@ -1,0 +1,259 @@
+# PROPOSED Heating dashboard (url_path: dashboard-heating) — DRAFT, NOT APPLIED
+# Change: an "Off" tile beside each room's Boost tile. Off = select.<room>_boost_for -> "Off"
+# (the integration's own cancel-boost path; logged as "boost cancelled by Dashboard (<user>)").
+# Boost tiles go from full width to 9/12 columns; Off tiles take 3/12. Everything else unchanged.
+# Apply with ONE write: websocket {"type":"lovelace/config/save","url_path":"dashboard-heating","config":<this>}
+# Backup of the current config: live/lovelace_heating_backup.json
+views:
+- title: Home
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: New section
+    column_span: 4
+  - type: grid
+    cards:
+    - type: heading
+      heading: Heating
+      heading_style: title
+    - type: tile
+      grid_options:
+        columns: 9
+        rows: 2
+      entity: button.event_space_boost
+      name: Event Space - Heat Boost 30 min
+      icon: mdi:heat-wave
+      vertical: false
+      features:
+      - type: button
+      features_position: bottom
+    - type: tile
+      entity: select.event_space_boost_for
+      name: 'Off'
+      icon: mdi:fire-off
+      color: red
+      vertical: true
+      hide_state: true
+      grid_options:
+        columns: 3
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.event_space_boost_for
+        data:
+          option: 'Off'
+      icon_tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.event_space_boost_for
+        data:
+          option: 'Off'
+      hold_action:
+        action: more-info
+    - type: tile
+      entity: button.meeting_room_boost
+      features:
+      - type: button
+      grid_options:
+        columns: 9
+        rows: 2
+    - type: tile
+      entity: select.meeting_room_boost_for
+      name: 'Off'
+      icon: mdi:fire-off
+      color: red
+      vertical: true
+      hide_state: true
+      grid_options:
+        columns: 3
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.meeting_room_boost_for
+        data:
+          option: 'Off'
+      icon_tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.meeting_room_boost_for
+        data:
+          option: 'Off'
+      hold_action:
+        action: more-info
+    - type: tile
+      entity: button.electronics_boost
+      features:
+      - type: button
+      grid_options:
+        columns: 9
+        rows: 2
+    - type: tile
+      entity: select.electronics_boost_for
+      name: 'Off'
+      icon: mdi:fire-off
+      color: red
+      vertical: true
+      hide_state: true
+      grid_options:
+        columns: 3
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.electronics_boost_for
+        data:
+          option: 'Off'
+      icon_tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.electronics_boost_for
+        data:
+          option: 'Off'
+      hold_action:
+        action: more-info
+    - type: tile
+      entity: button.digital_manufacturing_boost
+      features:
+      - type: button
+      grid_options:
+        columns: 9
+        rows: 2
+    - type: tile
+      entity: select.digital_manufacturing_boost_for
+      name: 'Off'
+      icon: mdi:fire-off
+      color: red
+      vertical: true
+      hide_state: true
+      grid_options:
+        columns: 3
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.digital_manufacturing_boost_for
+        data:
+          option: 'Off'
+      icon_tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.digital_manufacturing_boost_for
+        data:
+          option: 'Off'
+      hold_action:
+        action: more-info
+    - type: tile
+      entity: button.pottery_boost
+      features:
+      - type: button
+      grid_options:
+        columns: 9
+        rows: 2
+    - type: tile
+      entity: select.pottery_boost_for
+      name: 'Off'
+      icon: mdi:fire-off
+      color: red
+      vertical: true
+      hide_state: true
+      grid_options:
+        columns: 3
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.pottery_boost_for
+        data:
+          option: 'Off'
+      icon_tap_action:
+        action: perform-action
+        perform_action: select.select_option
+        target:
+          entity_id: select.pottery_boost_for
+        data:
+          option: 'Off'
+      hold_action:
+        action: more-info
+  - type: grid
+    cards:
+    - type: heading
+      heading: New section
+    - initial_view: dayGridMonth
+      type: calendar
+      entities:
+      - calendar.heating_schedule
+      grid_options:
+        columns: full
+        rows: auto
+      show_add_event: true
+      add_event_style: header
+      title: Heating Schedule
+    column_span: 3
+  header:
+    card:
+      type: markdown
+      text_only: true
+      content: '# Heating Controls
+
+        '
+- type: sections
+  max_columns: 4
+  title: Timeline
+  path: timer
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: New section
+    - type: custom:thermostat-timeline-card
+      title: Thermostat Timeline
+      entities: []
+      row_height: 64
+      default_temp: 20
+      max_temp: 25
+      min_temp: 5
+      temp_unit: null
+      time_12h: null
+      color_ranges: {}
+      color_global: false
+      now_update_ms: 60000
+      storage_entity: sensor.thermostat_timeline
+      storage_enabled: false
+      storage_sync_mode: instant
+      storage_sync_min: 5
+      show_top_now: false
+      now_extend_px: 76
+      show_pause_button: true
+      auto_apply: true
+      apply_on_edit: true
+      apply_on_default_change: true
+      labels: {}
+      merges: {}
+      temp_sensors: {}
+      weekdays_enabled: false
+      weekdays_mode: weekday_weekend
+      profiles_enabled: false
+      away:
+        enabled: false
+        persons: []
+        target_c: 17
+      holidays_enabled: false
+      holidays_source: calendar
+      holidays_entity: ''
+      holidays_dates: []
+      grid_options:
+        columns: full
+    column_span: 4
+  cards: []

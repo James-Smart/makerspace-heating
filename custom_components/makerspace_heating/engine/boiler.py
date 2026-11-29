@@ -41,6 +41,7 @@ def step_boiler(
     calling: Mapping[str, str],
     valve_on_since: Mapping[str, datetime],
     now: datetime,
+    no_wait: frozenset[str] = frozenset(),
 ) -> BoilerDecision:
     """Decide the boiler for this step, updating state in place.
 
@@ -48,11 +49,13 @@ def step_boiler(
     valve_on_since maps room id -> when its valve was first seen reporting on.
     A calling room counts as open once its valve has reported on for the
     valve wait: a relay reports on long before its thermal actuator opens.
+    Rooms in no_wait (fan convectors on an always-open coil) count as open at once.
     """
     ready_calling = frozenset(
         room
         for room in calling
-        if room in valve_on_since and now - valve_on_since[room] >= settings.valve_wait
+        if room in no_wait
+        or (room in valve_on_since and now - valve_on_since[room] >= settings.valve_wait)
     )
     turned_on = turned_off = False
 

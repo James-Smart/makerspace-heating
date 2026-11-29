@@ -159,3 +159,10 @@ def test_stop_boiler_without_keep_open() -> None:
     step_boiler(state, settings, WORKSHOP, {"w": at(9)}, at(10))
     stop_boiler(state, settings, at(10, 2))
     assert (state.on, state.held_rooms, state.hold_until) == (False, frozenset(), None)
+
+
+def test_fan_room_fires_without_waiting_for_its_switch() -> None:
+    fan = {"e": "Event Space"}
+    decision = step_boiler(BoilerState(), SETTINGS, fan, {}, at(10), no_wait=frozenset({"e"}))
+    assert decision.on and decision.turned_on
+    assert decision.status == "On: Event Space calling"

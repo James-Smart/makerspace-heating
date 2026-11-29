@@ -1,0 +1,161 @@
+# Heating schedule: pick the room from a dropdown instead of typing "#tag" — DRAFT, NOTHING APPLIED
+# Live checks (25 Nov 2026, read-only):
+#   calendar.heating_schedule = platform local_calendar, supported_features 7 (create+delete+update)
+#   calendar.create_event and calendar.get_events services exist. No input_select/input_datetime/input_text helpers exist yet.
+# Room tags (the integration matches "#tag" in an event's summary/description/location, case-insensitive):
+#   eventspace           CONFIRMED (used by 35 events; Event Space status showed "Event: Open Evening/Textiles Club")
+#   meetingroom          CONFIRMED (4 events; Meeting Room status showed "Event: Committee Meeting")
+#   pottery              CONFIRMED (3 "Temp heat" events; Pottery status showed "Event: Temp heat")
+#   electronics          ASSUMED - never used in the calendar; verify in Settings > Devices & services > Makerspace Heating > Electronics > Reconfigure (Calendar tag)
+#   digitalmanufacturing ASSUMED - same check for Digital Manufacturing (could be e.g. digital-manufacturing or dm)
+# An unknown tag is ignored by the integration (no heat) and shows in sensor.makerspace_heating_upcoming_heating -> unknown_tags.
+
+###########################################################################################
+# OPTION 1 (RECOMMENDED): one script with input fields. The tile opens a form with a room
+# dropdown, start date/time, length and title. It needs no helpers, and two people can use it at once without clashing.
+# (Since HA 2024.3, tapping a script that has fields opens this form in its more-info dialog; live HA is 2026.11.1.)
+###########################################################################################
+script:
+  heating_add_booking:
+    alias: Add heating booking
+    icon: mdi:calendar-plus
+    mode: queued
+    description: Adds an event to the Heating Schedule calendar with the right room tag, so the heating comes on for it.
+    fields:
+      room:
+        name: Room
+        required: true
+        default: [eventspace]
+        selector:
+          select:
+            multiple: true
+            mode: dropdown
+            options:
+              - {label: Event Space, value: eventspace}
+              - {label: Meeting Room, value: meetingroom}
+              - {label: Pottery, value: pottery}
+              - {label: Electronics, value: electronics}                      # ASSUMED tag
+              - {label: Digital Manufacturing, value: digitalmanufacturing}   # ASSUMED tag
+      start:
+        name: Start
+        required: true
+        selector: {datetime: {}}
+      length:
+        name: Length
+        required: true
+        default: {hours: 2, minutes: 0, seconds: 0}
+        selector: {duration: {}}
+      title:
+        name: What is it?
+        required: false
+        example: Open Evening
+        selector: {text: {}}
+    sequence:
+      - variables:
+          tags: "{{ [room] if room is string else room }}"
+          start_dt: "{{ as_datetime(start) }}"
+          end_dt: >-
+            {{ (as_datetime(start) + timedelta(days=length.days|default(0)|int, hours=length.hours|default(0)|int,
+                minutes=length.minutes|default(0)|int)).strftime('%Y-%m-%d %H:%M:%S') }}
+      - if: "{{ tags | count == 0 }}"
+        then: [{stop: "Pick at least one room.", error: true}]
+      - if: "{{ as_datetime(end_dt) <= now().replace(tzinfo=None) }}"
+        then: [{stop: "That booking would already be over - check the start time.", error: true}]
+      - if: "{{ as_datetime(end_dt) <= as_datetime(start_dt) }}"
+        then: [{stop: "Length must be more than 0.", error: true}]
+      - action: calendar.create_event
+        target: {entity_id: calendar.heating_schedule}
+        data:
+          summary: "{{ title if title | default('') | trim else 'Booking' }}"
+          start_date_time: "{{ as_datetime(start).strftime('%Y-%m-%d %H:%M:%S') }}"   # local time (Europe/London)
+          end_date_time: "{{ end_dt }}"
+          location: "{{ tags | map('regex_replace', '^', '#') | join(' ') }}"
+          description: Added from the Heating dashboard (room picked from list)
+
+# Dashboard card (added to dashboard-heating, Home view, calendar section, above the calendar):
+card_option1:
+  type: tile
+  entity: script.heating_add_booking
+  name: Add heating booking
+  icon: mdi:calendar-plus
+  color: primary
+  hide_state: true
+  grid_options: {columns: 12, rows: 1}
+  tap_action: {action: more-info}       # opens the form (room dropdown, start, length, title) with a Run button
+  icon_tap_action: {action: more-info}
+
+###########################################################################################
+# OPTION 2 (alternative, the classic helper pattern): helpers + script + entities card.
+# More writes. The helpers are shared by everyone, so two people filling the form at once overwrite each other.
+###########################################################################################
+input_select:
+  heating_booking_room:
+    name: Heating booking room
+    icon: mdi:door
+    options: [Event Space, Meeting Room, Pottery, Electronics, Digital Manufacturing, Event Space + Meeting Room]
+  heating_booking_length:
+    name: Heating booking length
+    icon: mdi:timer-outline
+    options: [30 min, 1 h, 2 h, 3 h, 4 h, 5 h, 6 h]
+input_datetime:
+  heating_booking_start:
+    name: Heating booking start
+    has_date: true
+    has_time: true
+input_text:
+  heating_booking_title:
+    name: Heating booking title
+    max: 100
+script_option2:
+  heating_add_booking_from_helpers:
+    alias: Add heating booking (from form)
+    mode: single
+    sequence:
+      - variables:
+          tagmap: {"Event Space": "#eventspace", "Meeting Room": "#meetingroom", "Pottery": "#pottery",
+                   "Electronics": "#electronics", "Digital Manufacturing": "#digitalmanufacturing",
+                   "Event Space + Meeting Room": "#eventspace #meetingroom"}
+          mins: {"30 min": 30, "1 h": 60, "2 h": 120, "3 h": 180, "4 h": 240, "5 h": 300, "6 h": 360}
+          s: "{{ states('input_datetime.heating_booking_start') }}"
+          e: "{{ (as_datetime(s) + timedelta(minutes=mins[states('input_select.heating_booking_length')])).strftime('%Y-%m-%d %H:%M:%S') }}"
+      - if: "{{ as_datetime(e) <= now().replace(tzinfo=None) }}"
+        then: [{stop: "That booking would already be over - check the start time.", error: true}]
+      - action: calendar.create_event
+        target: {entity_id: calendar.heating_schedule}
+        data:
+          summary: "{{ states('input_text.heating_booking_title') or 'Booking' }}"
+          start_date_time: "{{ s }}"
+          end_date_time: "{{ e }}"
+          location: "{{ tagmap[states('input_select.heating_booking_room')] }}"
+          description: Added from the Heating dashboard
+      - action: input_text.set_value
+        target: {entity_id: input_text.heating_booking_title}
+        data: {value: ""}
+card_option2:
+  type: entities
+  title: Add heating booking
+  grid_options: {columns: 12}
+  entities:
+    - input_text.heating_booking_title
+    - input_select.heating_booking_room
+    - input_datetime.heating_booking_start
+    - input_select.heating_booking_length
+    - type: button
+      name: Add booking
+      icon: mdi:calendar-plus
+      action_name: Add
+      tap_action: {action: perform-action, perform_action: script.heating_add_booking_from_helpers}
+
+###########################################################################################
+# WRITES NEEDED (none done)
+# Option 1:
+#   1. Create the script: REST POST /api/config/script/config/heating_add_booking  (body = the script above, without the key)
+#      -> HA writes it to scripts.yaml and reloads scripts; creates script.heating_add_booking
+#   2. websocket lovelace/config/save url_path=dashboard-heating, config = proposals/dashboard_booking_option1.json
+#      (= the current live config incl. Off buttons + the tile above as the first card after the calendar section heading)
+# Option 2:
+#   1-4. websocket input_select/create (x2), input_datetime/create, input_text/create (fields as above)
+#   5. REST POST /api/config/script/config/heating_add_booking_from_helpers
+#   6. websocket lovelace/config/save url_path=dashboard-heating with card_option2 instead
+# Optional either way: set the calendar card's show_add_event: false to steer people to the dropdown (not recommended yet).
+###########################################################################################
